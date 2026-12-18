@@ -234,6 +234,9 @@ inherits
 @inherits BasePage
 @inherits StaticRazorPage<IDocument>
 @inherits My.RazorApp.TemplatePage
+@typeparam TItem
+@inherits Radzen.Blazor.CartesianSeries<TItem>
+@implements IChartBarSeries
 ---
 
 (compilation_unit
@@ -249,7 +252,20 @@ inherits
       (qualified_name
         (identifier)
         (identifier))
-      (identifier))))
+      (identifier)))
+  (razor_typeparam_directive
+    (identifier))
+  (razor_inherits_directive
+    (qualified_name
+      (qualified_name
+        (identifier)
+        (identifier))
+      (generic_name
+        (identifier)
+        (type_argument_list
+          (identifier)))))
+  (razor_implements_directive
+    (identifier)))
 
 ===
 type param

@@ -5724,6 +5724,10 @@
           "named": true
         },
         {
+          "type": "identifier",
+          "named": true
+        },
+        {
           "type": "modifier",
           "named": true
         },
@@ -6899,7 +6903,23 @@
       "required": true,
       "types": [
         {
+          "type": "element_access_expression",
+          "named": true
+        },
+        {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "invocation_expression",
+          "named": true
+        },
+        {
+          "type": "member_access_expression",
           "named": true
         }
       ]
@@ -8057,6 +8077,10 @@
       "types": [
         {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "razor_template",
           "named": true
         }
       ]

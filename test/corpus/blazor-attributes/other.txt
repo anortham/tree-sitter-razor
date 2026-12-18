@@ -16,6 +16,108 @@ Component type parameters emit C# type nodes
         (predefined_type)))))
 
 ==============================
+Unquoted component and Razor attribute expressions
+==============================
+
+<CascadingValue Value=this><button @ref=Element style=@Style @attributes=@Attributes @onclick=@OnClick /></CascadingValue>
+
+---
+
+(compilation_unit
+  (element
+    (component_attribute
+      (component_attribute_value
+        (identifier)))
+    (element
+      (razor_html_attribute
+        (razor_attribute_name)
+        (razor_attribute_value
+          (identifier)))
+      (razor_implicit_expression
+        (identifier))
+      (razor_html_attribute
+        (razor_attribute_name)
+        (razor_attribute_value
+          (razor_implicit_expression
+            (identifier))))
+      (razor_html_attribute
+        (razor_attribute_name)
+        (razor_attribute_value
+          (razor_implicit_expression
+            (identifier)))))))
+
+==============================
+Unquoted component lambda and type parameter values
+==============================
+
+<Comp TItem=Item TValue=Foo Bar="x" Value=@(item => item.Name) />
+
+---
+
+(compilation_unit
+  (element
+    (component_attribute
+      (component_attribute_value
+        (identifier)))
+    (component_attribute
+      (component_attribute_value
+        (identifier)))
+    (component_attribute
+      (component_attribute_value
+        (identifier)))
+    (component_attribute
+      (component_attribute_value
+        (razor_explicit_expression
+          (parenthesized_expression
+            (lambda_expression
+              (implicit_parameter)
+              (member_access_expression
+                (identifier)
+                (identifier)))))))))
+
+==============================
+Adjacent unquoted component expressions stay separate
+==============================
+
+<Comp A=@foo TimeFormat=@Bar />
+
+---
+
+(compilation_unit
+  (element
+    (component_attribute
+      (component_attribute_value
+        (razor_implicit_expression
+          (identifier))))
+    (component_attribute
+      (component_attribute_value
+        (razor_implicit_expression
+          (identifier))))))
+
+==============================
+Render fragment returned from a method
+==============================
+
+@code {
+    RenderFragment Render() {
+        return @<g class="plot">value</g>;
+    }
+}
+
+---
+
+(compilation_unit
+  (razor_block
+    (method_declaration
+      (identifier)
+      (identifier)
+      (parameter_list)
+      (block
+        (return_statement
+          (razor_template
+            (element)))))))
+
+==============================
 Component type parameters are typed while non-type values stay opaque
 ==============================
 
@@ -61,7 +163,6 @@ Rendermode directives use expression-shaped children
 @rendermode RenderMode.InteractiveAuto
 
 ---
-
 
 (compilation_unit
   (razor_rendermode_directive

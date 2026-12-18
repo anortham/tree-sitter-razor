@@ -145,7 +145,7 @@ static bool scan_raw_text(Scanner *scanner, TSLexer *lexer) {
     lexer->mark_end(lexer);
 
     while (lexer->lookahead) {
-        if (towlower(lexer->lookahead) == delimiter[delimiter_index]) {
+        if (towlower(lexer->lookahead) == (wint_t)(unsigned char)delimiter[delimiter_index]) {
             delimiter_index++;
             if (delimiter[delimiter_index] == '\0') break;
             advance(lexer);
@@ -519,7 +519,7 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
 
         if (quote_count == current_interpolation->quote_count) {
             lexer->result_symbol = INTERPOLATION_END_QUOTE;
-            array_pop(&scanner->interpolation_stack);
+            (void)array_pop(&scanner->interpolation_stack);
             return true;
         }
 
