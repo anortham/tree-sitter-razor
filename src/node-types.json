@@ -138,6 +138,10 @@
     "named": true,
     "subtypes": [
       {
+        "type": "conditional_access_expression",
+        "named": true
+      },
+      {
         "type": "element_access_expression",
         "named": true
       },
@@ -2014,7 +2018,19 @@
       "required": false,
       "types": [
         {
+          "type": "element_access_expression",
+          "named": true
+        },
+        {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "integer_literal",
+          "named": true
+        },
+        {
+          "type": "member_access_expression",
           "named": true
         },
         {
@@ -2667,7 +2683,19 @@
         "required": true,
         "types": [
           {
+            "type": "element_access_expression",
+            "named": true
+          },
+          {
             "type": "expression",
+            "named": true
+          },
+          {
+            "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "member_access_expression",
             "named": true
           }
         ]
@@ -3934,6 +3962,10 @@
           {
             "type": "expression",
             "named": true
+          },
+          {
+            "type": "razor_template",
+            "named": true
           }
         ]
       },
@@ -4178,6 +4210,10 @@
             "named": true
           },
           {
+            "type": "element_access_expression",
+            "named": true
+          },
+          {
             "type": "expression",
             "named": true
           },
@@ -4187,6 +4223,10 @@
           },
           {
             "type": "identifier",
+            "named": true
+          },
+          {
+            "type": "member_access_expression",
             "named": true
           },
           {
@@ -5720,11 +5760,19 @@
       "required": false,
       "types": [
         {
+          "type": "element_access_expression",
+          "named": true
+        },
+        {
           "type": "expression",
           "named": true
         },
         {
           "type": "identifier",
+          "named": true
+        },
+        {
+          "type": "member_access_expression",
           "named": true
         },
         {
@@ -5776,6 +5824,42 @@
         },
         {
           "type": "html_entity",
+          "named": true
+        },
+        {
+          "type": "preproc_define",
+          "named": true
+        },
+        {
+          "type": "preproc_endregion",
+          "named": true
+        },
+        {
+          "type": "preproc_error",
+          "named": true
+        },
+        {
+          "type": "preproc_line",
+          "named": true
+        },
+        {
+          "type": "preproc_nullable",
+          "named": true
+        },
+        {
+          "type": "preproc_pragma",
+          "named": true
+        },
+        {
+          "type": "preproc_region",
+          "named": true
+        },
+        {
+          "type": "preproc_undef",
+          "named": true
+        },
+        {
+          "type": "preproc_warning",
           "named": true
         },
         {
@@ -6902,6 +6986,10 @@
       "multiple": false,
       "required": true,
       "types": [
+        {
+          "type": "conditional_access_expression",
+          "named": true
+        },
         {
           "type": "element_access_expression",
           "named": true
@@ -9034,10 +9122,6 @@
     "named": false
   },
   {
-    "type": "\"\"",
-    "named": false
-  },
-  {
     "type": "#define",
     "named": false
   },
@@ -9171,6 +9255,10 @@
   },
   {
     "type": "..",
+    "named": false
+  },
+  {
+    "type": "...",
     "named": false
   },
   {

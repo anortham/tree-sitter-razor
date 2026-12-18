@@ -1,0 +1,164 @@
+==================
+Blazor template lambda with escaped C sharp identifiers
+==================
+
+@code {
+    void Show() { Open(dialog => @<strong>@dialog.Title</strong>); }
+}
+@if (HasValue(@Icon)) { <span>@items[@column.Key]</span> }
+
+---
+
+(compilation_unit
+  (razor_block
+    (method_declaration
+      (predefined_type)
+      (identifier)
+      (parameter_list)
+      (block
+        (expression_statement
+          (invocation_expression
+            (identifier)
+            (argument_list
+              (argument
+                (lambda_expression
+                  (implicit_parameter)
+                  (razor_template
+                    (element
+                      (razor_implicit_expression
+                        (member_access_expression
+                          (identifier)
+                          (identifier)))))))))))))
+  (razor_if
+    (razor_condition
+      (invocation_expression
+        (identifier)
+        (argument_list
+          (argument
+            (identifier)))))
+    (element
+      (razor_implicit_expression
+        (element_access_expression
+          (identifier)
+          (bracketed_argument_list
+            (argument
+              (member_access_expression
+                (identifier)
+                (identifier)))))))))
+
+==================
+Blazor unquoted references and numeric parameters
+==================
+
+<CascadingValue Value=@this>
+    <Grid Data=this.Rows @ref=refs[key] @bind-Value=filter.Operator Order=Sort.Descending TabIndex=-1 Size=6 Icon=@item?.Icon />
+</CascadingValue>
+
+---
+
+(compilation_unit
+  (element
+    (component_attribute
+      (component_attribute_value
+        (razor_implicit_expression
+          (identifier))))
+    (element
+      (component_attribute
+        (component_attribute_value
+          (member_access_expression
+            (identifier)
+            (identifier))))
+      (razor_html_attribute
+        (razor_attribute_name)
+        (razor_attribute_value
+          (element_access_expression
+            (identifier)
+            (bracketed_argument_list
+              (argument
+                (identifier))))))
+      (razor_html_attribute
+        (razor_attribute_name)
+        (razor_attribute_value
+          (member_access_expression
+            (identifier)
+            (identifier))))
+      (component_attribute
+        (component_attribute_value
+          (member_access_expression
+            (identifier)
+            (identifier))))
+      (component_attribute
+        (component_attribute_value
+          (integer_literal)))
+      (component_attribute
+        (component_attribute_value
+          (integer_literal)))
+      (component_attribute
+        (component_attribute_value
+          (razor_implicit_expression
+            (conditional_access_expression
+              (identifier)
+              (member_binding_expression
+                (identifier)))))))))
+
+==================
+Blazor semicolon imports and consecutive switch labels
+==================
+
+@using System.IO;
+@using System.Linq
+@switch (mode) {
+    case Mode.One:
+    case Mode.Two:
+        <span>Ready</span>
+        break;
+}
+
+---
+
+(compilation_unit
+  (razor_using_directive
+    (qualified_name
+      (identifier)
+      (identifier)))
+  (razor_using_directive
+    (qualified_name
+      (identifier)
+      (identifier)))
+  (razor_switch
+    (razor_condition
+      (identifier))
+    (razor_switch_case
+      (razor_case_condition))
+    (razor_switch_case
+      (razor_case_condition)
+      (element))))
+
+==================
+Blazor null conditional assignment and literal dollar label
+==================
+
+<Item Text="$" />
+@code {
+    void Dispose() { model?.Changed -= Handle; }
+}
+
+---
+
+(compilation_unit
+  (element
+    (component_attribute
+      (component_attribute_value)))
+  (razor_block
+    (method_declaration
+      (predefined_type)
+      (identifier)
+      (parameter_list)
+      (block
+        (expression_statement
+          (assignment_expression
+            (conditional_access_expression
+              (identifier)
+              (member_binding_expression
+                (identifier)))
+            (identifier)))))))

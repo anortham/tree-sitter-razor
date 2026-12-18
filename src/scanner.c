@@ -28,6 +28,7 @@ enum TokenType {
     RAW_TEXT,
     RAZOR_MARKER,
     RAZOR_IMPLICIT_END,
+    BASE_TYPE_OPEN,
 };
 
 typedef enum {
@@ -316,6 +317,27 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
     uint8_t brace_advanced = 0;
     uint8_t quote_count = 0;
     bool did_advance = false;
+
+    if (valid_symbols[BASE_TYPE_OPEN] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '<') {
+        advance(lexer);
+        lexer->result_symbol = BASE_TYPE_OPEN;
+        return true;
+    }
+
+    if (valid_symbols[RAZOR_IMPLICIT_END] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '<') {
+        lexer->mark_end(lexer);
+        advance(lexer);
+        if (!is_tag_name_character(lexer->lookahead)) return false;
+        while (is_tag_name_character(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead == '>') {
+            advance(lexer);
+            if (lexer->lookahead == '(' || lexer->lookahead == '.') return false;
+        } else if (!iswspace(lexer->lookahead) && lexer->lookahead != '/') {
+            return false;
+        }
+        lexer->result_symbol = RAZOR_IMPLICIT_END;
+        return true;
+    }
 
     if (valid_symbols[RAZOR_IMPLICIT_END] && iswspace(lexer->lookahead)) {
         do {

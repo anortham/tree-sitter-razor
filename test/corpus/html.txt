@@ -132,3 +132,34 @@ complex html
 
 (compilation_unit
   (element))
+
+==================
+Element punctuation around embedded expressions
+==================
+
+<span>(</span><strong>Import &amp; export & sorting</strong><span>)</span>
+<p>Height > width && enabled</p>
+<code>&lt;Widget @@rendermode="InteractiveAuto" /></code>
+<span>[@items.Last().Name...]</span>
+
+---
+
+(compilation_unit
+  (element)
+  (element
+    (html_entity))
+  (element)
+  (element)
+  (element
+    (html_entity)
+    (razor_escape
+      (element)))
+  (element
+    (razor_implicit_expression
+      (member_access_expression
+        (invocation_expression
+          (member_access_expression
+            (identifier)
+            (identifier))
+          (argument_list))
+        (identifier)))))

@@ -269,3 +269,63 @@ Render fragment literal in switch expression
           (switch_expression_arm
             (discard)
             (null_literal)))))))
+
+==============================
+Single quoted Razor and component attributes
+==============================
+
+<button @onclick='@((args) => Save(args))'>Save</button>
+<EditorDropDown Value='"Segoe UI"' />
+
+---
+
+(compilation_unit
+  (element
+    (razor_html_attribute
+      (razor_attribute_name)
+      (razor_attribute_value
+        (razor_explicit_expression
+          (parenthesized_expression
+            (lambda_expression
+              (parameter_list
+                (parameter
+                  (identifier)))
+              (invocation_expression
+                (identifier)
+                (argument_list
+                  (argument
+                    (identifier))))))))))
+  (element
+    (component_attribute
+      (component_attribute_value))))
+
+==============================
+Quoted HTML attributes keep text after Razor expressions
+==============================
+
+<svg style="width: @((Start * 100).ToInvariantString())%; left: @((MarginLeft).ToString())px" id="url(#@maskId)" />
+
+---
+
+(compilation_unit
+  (element
+    (razor_explicit_expression
+      (parenthesized_expression
+        (invocation_expression
+          (member_access_expression
+            (parenthesized_expression
+              (binary_expression
+                (identifier)
+                (integer_literal)))
+            (identifier))
+          (argument_list))))
+    (razor_explicit_expression
+      (parenthesized_expression
+        (invocation_expression
+          (member_access_expression
+            (parenthesized_expression
+              (identifier))
+            (identifier))
+          (argument_list))))
+    (razor_implicit_expression
+      (identifier))))

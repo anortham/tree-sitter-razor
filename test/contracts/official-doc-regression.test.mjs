@@ -40,3 +40,60 @@ test("arrow expression clause returns a Razor template", () => {
   assert.equal(tree.rootNode.hasError, false);
   assert.equal(template?.text, "@<text>Hello</text>");
 });
+
+test("attribute suffixes preserve the full implicit C# expression", () => {
+  for (const expression of [
+    '@date.AddDays(-5).ToString("yyyy-MM-dd")',
+    '@context.FieldCssClass(() => UserName)',
+    '@Html.IdFor(m => m.Employee.Name)',
+    '@items[index].Name',
+    '@model?.Title',
+  ]) {
+    const tree = parse(`<a title="prefix ${expression} suffix"></a>`);
+    assert.equal(tree.rootNode.hasError, false, expression);
+    assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, expression);
+  }
+});
+
+test("generic inheritance keeps nested type checks inside the conditional", () => {
+  const tree = parse(`@inherits Base<TItem>
+@if (visible) {
+    var label = item is Column<TItem> ? "col" : item is Row<TItem> ? "row" : "other";
+    <span>@label</span>
+}`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "generic_name")?.text, "Base<TItem>");
+  const conditional = findNamedNode(tree.rootNode, "conditional_expression");
+  assert.equal(conditional?.childForFieldName("alternative")?.type, "conditional_expression");
+});
+
+test("markup immediately after an implicit expression stays a child element", () => {
+  const tree = parse('<button>@Label<span class="icon"></span></button>');
+  assert.equal(tree.rootNode.hasError, false);
+  const button = tree.rootNode.firstNamedChild;
+  assert.equal(button.namedChild(0).text, "@Label");
+  assert.equal(button.namedChild(1).type, "element");
+});
+
+test("literal email attributes and multiline styles preserve later bindings", () => {
+  const tree = parse(`<Avatar Email="info@example.org" />
+<div style="width: 50%;
+            height: @(height)px;"></div>`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression"), undefined);
+  assert.equal(findNamedNode(tree.rootNode, "razor_explicit_expression")?.text, "@(height)");
+});
+
+test("generic base names retain nested qualifiers and type arguments", () => {
+  for (const name of ["Base<T>.Nested", "Components.Base<T>", "Base<string, List<int>>"]) {
+    const tree = parse(`@inherits ${name}\n`);
+    assert.equal(tree.rootNode.hasError, false, name);
+    assert.equal(tree.rootNode.firstNamedChild.childForFieldName("name")?.text, name);
+  }
+});
+
+test("URL segments after an implicit call remain literal text", () => {
+  const tree = parse('<button hx-get="/workspaces/@Esc(Id)/tests/start">Start</button>');
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@Esc(Id)");
+});

@@ -29,6 +29,7 @@ const expected = [
   "_raw_text",
   "_razor_marker",
   "_razor_implicit_end",
+  "_base_type_open",
 ];
 
 test("preserves complete external token order", () => {

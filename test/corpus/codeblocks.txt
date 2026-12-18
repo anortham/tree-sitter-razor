@@ -40,6 +40,31 @@ Code Blocks
     (comment)))
 
 ==================
+Code block directives preserve nullable members
+==================
+
+@code {
+#nullable enable
+#pragma warning disable IL2111
+    public string? Name { get; set; }
+}
+---
+
+(compilation_unit
+  (razor_block
+    (preproc_nullable)
+    (preproc_pragma
+      (identifier))
+    (property_declaration
+      (modifier)
+      (nullable_type
+        (predefined_type))
+      (identifier)
+      (accessor_list
+        (accessor_declaration)
+        (accessor_declaration)))))
+
+==================
 Functions Blocks
 ==================
 
