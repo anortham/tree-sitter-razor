@@ -30,6 +30,8 @@ const expected = [
   "_razor_marker",
   "_razor_implicit_end",
   "_base_type_open",
+  "_implicit_table_section_end",
+  "_table_section_start",
 ];
 
 test("preserves complete external token order", () => {

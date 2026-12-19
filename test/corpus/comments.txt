@@ -219,3 +219,15 @@ Comment first in an element
   (element
     (razor_comment)
     (element)))
+
+==================
+Multiline HTML comment terminates after a URL
+==================
+
+<!-- See the URL below for the indexer test
+     Issue https://example.org/project/issues/10 -->
+
+---
+
+(compilation_unit
+  (html_comment))

@@ -454,3 +454,25 @@ Qualified and wildcard tag helper targets
     (qualified_name
       (identifier)
       (identifier))))
+
+===
+Single segment namespace and terminated directives
+===
+﻿@namespace CustomNamespace
+@inject IService Service;
+@using Example.Services;
+<h1>Ready</h1>
+---
+(compilation_unit
+  (razor_namespace_directive
+    (identifier))
+  (razor_inject_directive
+    (variable_declaration
+      type: (identifier)
+      (variable_declarator
+        name: (identifier))))
+  (razor_using_directive
+    (qualified_name
+      qualifier: (identifier)
+      name: (identifier)))
+  (element))

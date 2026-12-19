@@ -29,6 +29,8 @@ enum TokenType {
     RAZOR_MARKER,
     RAZOR_IMPLICIT_END,
     BASE_TYPE_OPEN,
+    IMPLICIT_TABLE_SECTION_END,
+    TABLE_SECTION_START,
 };
 
 typedef enum {
@@ -80,13 +82,29 @@ static bool scan_razor_marker(TSLexer *lexer) {
 static inline bool is_tag_name_character(int32_t character) {
     return (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
            (character >= '0' && character <= '9') || character == '_' || character == '-' || character == ':' ||
-           character == '.';
+           character == '.' || (character >= 0x80 && !iswspace(character));
 }
 
 static TagName scan_tag_name(TSLexer *lexer) {
     TagName name = array_new();
     while (is_tag_name_character(lexer->lookahead)) {
-        array_push(&name, (char)lexer->lookahead);
+        uint32_t c = lexer->lookahead;
+        if (c < 0x80) {
+            array_push(&name, (char)c);
+        } else {
+            if (c < 0x800) {
+                array_push(&name, (char)(0xc0 | (c >> 6)));
+            } else {
+                if (c < 0x10000) {
+                    array_push(&name, (char)(0xe0 | (c >> 12)));
+                } else {
+                    array_push(&name, (char)(0xf0 | (c >> 18)));
+                    array_push(&name, (char)(0x80 | ((c >> 12) & 63)));
+                }
+                array_push(&name, (char)(0x80 | ((c >> 6) & 63)));
+            }
+            array_push(&name, (char)(0x80 | (c & 63)));
+        }
         advance(lexer);
     }
     return name;
@@ -108,7 +126,8 @@ static bool tag_name_equals_literal(const TagName *name, const char *literal) {
 static bool tag_names_equal(const TagName *left, const TagName *right) {
     if (left->size != right->size) return false;
     for (unsigned i = 0; i < left->size; i++) {
-        if (towlower((unsigned char)left->contents[i]) != towlower((unsigned char)right->contents[i])) return false;
+        unsigned char a = left->contents[i], b = right->contents[i];
+        if (a != b && (a >= 0x80 || b >= 0x80 || towlower(a) != towlower(b))) return false;
     }
     return true;
 }
@@ -187,7 +206,11 @@ static bool scan_markup_tag(Scanner *scanner, TSLexer *lexer, const bool *valid_
         return true;
     }
 
-    if (tag_name_equals_literal(&name, "script")) {
+    if (valid_symbols[TABLE_SECTION_START] && scanner->tag_stack.size > 0 &&
+        tag_name_equals_literal(array_back(&scanner->tag_stack), "table") &&
+        (tag_name_equals_literal(&name, "tbody") || tag_name_equals_literal(&name, "tfoot"))) {
+        lexer->result_symbol = TABLE_SECTION_START;
+    } else if (tag_name_equals_literal(&name, "script")) {
         lexer->result_symbol = SCRIPT_START_TAG_NAME;
     } else if (tag_name_equals_literal(&name, "style")) {
         lexer->result_symbol = STYLE_START_TAG_NAME;
@@ -324,6 +347,14 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
         return true;
     }
 
+    if (valid_symbols[RAZOR_IMPLICIT_END] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '.') {
+        lexer->mark_end(lexer);
+        advance(lexer);
+        if (!lexer->eof(lexer) && !iswspace(lexer->lookahead) && lexer->lookahead != '<') return false;
+        lexer->result_symbol = RAZOR_IMPLICIT_END;
+        return true;
+    }
+
     if (valid_symbols[RAZOR_IMPLICIT_END] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '<') {
         lexer->mark_end(lexer);
         advance(lexer);
@@ -340,12 +371,8 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
     }
 
     if (valid_symbols[RAZOR_IMPLICIT_END] && iswspace(lexer->lookahead)) {
-        do {
-            advance(lexer);
-        } while (!lexer->eof(lexer) && lexer->lookahead != '\n' && lexer->lookahead != '\r' &&
-                 lexer->lookahead != '<' && lexer->lookahead != '>' && lexer->lookahead != '"' &&
-                 lexer->lookahead != '\'' && lexer->lookahead != '@' && lexer->lookahead != '&' &&
-                 lexer->lookahead != ')' && lexer->lookahead != '}');
+        while (iswspace(lexer->lookahead)) advance(lexer);
+        if (lexer->lookahead == '{') return false;
         lexer->result_symbol = RAZOR_IMPLICIT_END;
         return true;
     }
@@ -353,6 +380,21 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
     if (valid_symbols[RAZOR_MARKER]) {
         while (iswspace(lexer->lookahead)) skip(lexer);
         if (lexer->lookahead == '@') return scan_razor_marker(lexer);
+    }
+
+    if (valid_symbols[IMPLICIT_TABLE_SECTION_END] && !valid_symbols[RAW_TEXT] && scanner->tag_stack.size > 0) {
+        while (iswspace(lexer->lookahead)) skip(lexer);
+        if (lexer->lookahead == '<') {
+            lexer->mark_end(lexer);
+            for (const char *end = "</table"; *end; end++) {
+                if (lexer->lookahead != *end) return false;
+                advance(lexer);
+            }
+            if (lexer->lookahead != '>' && !iswspace(lexer->lookahead)) return false;
+            pop_tag(scanner);
+            lexer->result_symbol = IMPLICIT_TABLE_SECTION_END;
+            return true;
+        }
     }
 
     if (valid_symbols[OPT_SEMI] && valid_symbols[INTERPOLATION_REGULAR_START]) {

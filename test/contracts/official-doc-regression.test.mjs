@@ -97,3 +97,138 @@ test("URL segments after an implicit call remain literal text", () => {
   assert.equal(tree.rootNode.hasError, false);
   assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@Esc(Id)");
 });
+
+test("implicit expressions stop before sentence punctuation and query strings", () => {
+  for (const [source, expected] of [
+    ["@Model.id.\n", "@Model.id"],
+    ["<p>@ViewBag.Message. (Region @ViewBag.Region)</p>", "@ViewBag.Message"],
+    ['<a href="/people/@FirstName?l=1&l=2">Profile</a>', "@FirstName"],
+    ['<a href="/people/@person?.Name">Profile</a>', "@person?.Name"],
+  ]) {
+    const tree = parse(source);
+    assert.equal(tree.rootNode.hasError, false, source);
+    assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, expected);
+  }
+});
+
+test("component names preserve non-ASCII characters when matching tags", () => {
+  assert.equal(parse("<MûltibyteÇharacterCompoñent />").rootNode.hasError, false);
+  assert.equal(parse("<項目>@name</項目>").rootNode.hasError, false);
+  assert.equal(parse("<AĀ></AȀ>").rootNode.hasError, true);
+});
+
+test("nested model declarations retain members inside preprocessor regions", () => {
+  const tree = parse(`@code {
+    class Model {
+        #region Events
+        public event Action Changed;
+        #endregion
+    }
+}`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "event_field_declaration")?.text, "public event Action Changed;");
+});
+
+test("a block closing brace inside markup does not close the Razor block", () => {
+  assert.equal(parse("@{\n    <span>\n}\n</span>").rootNode.hasError, true);
+});
+
+test("code is a variable in markup and a directive before a block", () => {
+  const tree = parse(`@foreach (var code in Model.Codes) { <text>@code</text> }
+@code { int count; }`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@code");
+  assert.equal(findNamedNode(tree.rootNode, "razor_block")?.text, "@code { int count; }");
+});
+
+test("table sections may end at the parent table closing tag", () => {
+  const tree = parse("<table><tbody><tr><td>@value</td></tr>\n</table><p>Done</p>");
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(tree.rootNode.namedChild(1)?.text, "<p>Done</p>");
+  assert.equal(parse("<table><tbody /></table>").rootNode.hasError, false);
+  assert.equal(parse("<table><tbody><div></table>").rootNode.hasError, true);
+  assert.equal(parse("<div><tbody></div>").rootNode.hasError, true);
+});
+
+test("literal HTML attributes retain neighbouring Razor bindings", () => {
+  for (const value of [
+    "https://cdn.example.org/lib@5.3.3/dist/lib.js",
+    "&lt;the title>",
+    "(IEnumerable<SelectListItem>)ViewBag.Items",
+    "<html><body><p id='inner'>Text</p></body></html>",
+  ]) {
+    const tree = parse(`<iframe srcdoc="${value}" title="@Title"></iframe>`);
+    assert.equal(tree.rootNode.hasError, false, value);
+    assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@Title");
+  }
+});
+
+test("unquoted attribute suffixes preserve adjacent directive attributes", () => {
+  const tree = parse('<button id=increment-@IdSuffix @onclick="Increment">Go</button>');
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@IdSuffix");
+  assert.equal(findNamedNode(tree.rootNode, "razor_attribute_name")?.text, "@onclick");
+});
+
+test("form names are literal unless explicitly bound", () => {
+  const tree = parse('<form @formname="disable-2fa" @onsubmit="Submit"></form>');
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_attribute_text")?.text, "disable-2fa");
+  const dynamic = parse('<form @formname="@Model.Name" />');
+  assert.equal(dynamic.rootNode.hasError, false);
+  assert.equal(findNamedNode(dynamic.rootNode, "razor_implicit_expression")?.text, "@Model.Name");
+});
+
+test("section prose preserves its embedded model reference", () => {
+  const tree = parse("@section Details { Value is @Model.MyValue\n}");
+  assert.equal(tree.rootNode.hasError, false);
+  const section = findNamedNode(tree.rootNode, "razor_section");
+  assert.ok(section);
+  assert.equal(findNamedNode(section, "razor_implicit_expression")?.text, "@Model.MyValue");
+});
+
+test("preprocessor guarded initializers retain the invocation", () => {
+  const tree = parse("@{ string value =\n#if A || B\n Helper.Get();\n#endif\n}\n@value");
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "invocation_expression")?.text, "Helper.Get()");
+});
+
+test("custom event names accept Razor event modifiers", () => {
+  const tree = parse(`<div
+    @onkeydown.testvariant="@HandleCustomKeyDown"
+    @onkeydown.testvariant:preventDefault="@PreventDefault"
+    @onkeydown.testvariant:stopPropagation="@StopPropagation"
+  />`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_attribute_name")?.text, "@onkeydown.testvariant");
+});
+
+test("underscored HTML attributes retain their Razor expressions", () => {
+  const tree = parse(`<p __internal_preventDefault_onclick="@ancestorPreventDefault">
+    <a __internal_preventDefault_onclick="@targetPreventDefault">Go</a>
+  </p>`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, "@ancestorPreventDefault");
+});
+
+test("Razor control flow is accepted inside quoted attributes", () => {
+  const tree = parse(`<input checked=" @if (trueVar) { <text>True</text> } else { await DoSomething(); <text>False</text> } " />`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_if")?.text.startsWith("@if"), true);
+});
+
+test("dynamic type parameters keep adjacent components separate", () => {
+  const tree = parse(`<Grid TItem="@rowType" />
+<Grid TItem="@(typeof(OrderRow))" />
+<Grid TItem="ResolveType()" />`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.deepEqual(tree.rootNode.namedChildren.map(child => child.type), ["element", "element", "element"]);
+});
+
+test("a predefined bound type stops before the next component parameter", () => {
+  const tree = parse('<Grid TValue="@object" Value="@item" />');
+  assert.equal(tree.rootNode.hasError, false);
+  const grid = tree.rootNode.firstNamedChild;
+  assert.equal(grid.namedChild(0).text, 'TValue="@object"');
+  assert.equal(grid.namedChild(1).text, 'Value="@item"');
+});

@@ -2030,6 +2030,10 @@
           "named": true
         },
         {
+          "type": "invocation_expression",
+          "named": true
+        },
+        {
           "type": "member_access_expression",
           "named": true
         },
@@ -2370,6 +2374,42 @@
       "types": [
         {
           "type": "declaration",
+          "named": true
+        },
+        {
+          "type": "preproc_define",
+          "named": true
+        },
+        {
+          "type": "preproc_endregion",
+          "named": true
+        },
+        {
+          "type": "preproc_error",
+          "named": true
+        },
+        {
+          "type": "preproc_line",
+          "named": true
+        },
+        {
+          "type": "preproc_nullable",
+          "named": true
+        },
+        {
+          "type": "preproc_pragma",
+          "named": true
+        },
+        {
+          "type": "preproc_region",
+          "named": true
+        },
+        {
+          "type": "preproc_undef",
+          "named": true
+        },
+        {
+          "type": "preproc_warning",
           "named": true
         }
       ]
@@ -7009,6 +7049,10 @@
         {
           "type": "member_access_expression",
           "named": true
+        },
+        {
+          "type": "predefined_type",
+          "named": true
         }
       ]
     }
@@ -7220,6 +7264,10 @@
       "required": true,
       "types": [
         {
+          "type": "identifier",
+          "named": true
+        },
+        {
           "type": "qualified_name",
           "named": true
         }
@@ -7365,10 +7413,6 @@
       "required": true,
       "types": [
         {
-          "type": "comment",
-          "named": true
-        },
-        {
           "type": "doctype",
           "named": true
         },
@@ -7446,10 +7490,6 @@
         },
         {
           "type": "razor_while",
-          "named": true
-        },
-        {
-          "type": "statement",
           "named": true
         }
       ]
@@ -8987,6 +9027,10 @@
         },
         {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "preproc_if",
           "named": true
         },
         {

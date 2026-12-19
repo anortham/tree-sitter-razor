@@ -61,7 +61,8 @@ Mismatched end tag is rejected
 ---
 
 (compilation_unit
-  (ERROR))
+  (ERROR
+    (ERROR)))
 
 ====================
 Missing quote recovers before valid sibling
