@@ -70,6 +70,10 @@ test("CI and package metadata match supported bindings and fork identity", async
     );
   }
   check(
+    /if: runner\.os == 'Linux'\n\s+run: npm test\n/.test(ci),
+    "CI runs the contract tests on Linux",
+  );
+  check(
     /if: runner\.os == 'macOS'\n\s+run: \|-\n(?:\s+swift .*\n)*\s+swift test/.test(ci),
     "CI enables the swift binding on macOS",
   );

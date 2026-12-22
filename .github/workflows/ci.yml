@@ -83,6 +83,9 @@ jobs:
           test-go: ${{runner.os == 'Linux'}}
           go-version: "1.23"
           test-rust: ${{runner.os == 'Linux'}}
+      - name: Run Node and contract tests
+        if: runner.os == 'Linux'
+        run: npm test
       - name: Run Swift tests with the Xcode toolchain
         if: runner.os == 'macOS'
         run: |-
