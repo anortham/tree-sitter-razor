@@ -63,12 +63,20 @@ test("CI and package metadata match supported bindings and fork identity", async
     check(occurrences === 2, `CI paths cover ${path} for push and pull requests`);
   }
 
-  for (const binding of ["node", "python", "go", "rust", "swift"]) {
+  for (const binding of ["node", "python", "go", "rust"]) {
     check(
       new RegExp(`test-${binding}: (true|\\$\\{\\{)`).test(ci),
       `CI enables the ${binding} binding`,
     );
   }
+  check(
+    /if: runner\.os == 'macOS'\n\s+run: \|-\n(?:\s+swift .*\n)*\s+swift test/.test(ci),
+    "CI enables the swift binding on macOS",
+  );
+  check(
+    ci.includes(`go-version: "${goMod.match(/^go (\S+)$/m)?.[1]}"`),
+    "CI tests the Go version that go.mod requires",
+  );
   check(ci.includes("uses: actions/setup-node@"), "CI selects Node before generation");
   check(ci.includes("node-version: \"22\""), "CI tests Node 22");
   check(

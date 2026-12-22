@@ -81,8 +81,14 @@ jobs:
           node-version: "22"
           test-python: ${{runner.os == 'Linux'}}
           test-go: ${{runner.os == 'Linux'}}
+          go-version: "1.23"
           test-rust: ${{runner.os == 'Linux'}}
-          test-swift: ${{runner.os == 'macOS'}}
+      - name: Run Swift tests with the Xcode toolchain
+        if: runner.os == 'macOS'
+        run: |-
+          swift --version
+          swift build --build-tests
+          swift test --skip-build
   fuzz:
     name: Fuzz scanner
     runs-on: ubuntu-latest
