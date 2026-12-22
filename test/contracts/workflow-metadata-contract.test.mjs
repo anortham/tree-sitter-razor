@@ -71,6 +71,10 @@ test("CI and package metadata match supported bindings and fork identity", async
   }
   check(ci.includes("uses: actions/setup-node@"), "CI selects Node before generation");
   check(ci.includes("node-version: \"22\""), "CI tests Node 22");
+  check(
+    ci.includes(`tree-sitter-ref: v${packageJson.devDependencies["tree-sitter-cli"]}\n`),
+    "CI generates the parser with the tree-sitter CLI version in package.json",
+  );
   check(ci.includes("fetch-depth: 0"), "scanner checkout fetches comparison history");
   check(
     ci.includes("github.event.pull_request.base.sha"),
