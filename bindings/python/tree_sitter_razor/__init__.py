@@ -1,12 +1,21 @@
 """Razor grammar for tree-sitter"""
 
 from importlib.resources import files as _files
+from pathlib import Path as _Path
 
 from ._binding import language
 
 
+def _queries_directory():
+    """Return the packaged queries, or the repository's for an editable install."""
+    packaged = _files(__package__) / "queries"
+    if packaged.is_dir():
+        return packaged
+    return _Path(__file__).resolve().parents[3] / "queries"
+
+
 def _get_query(name, file):
-    query = _files(f"{__package__}.queries") / file
+    query = _queries_directory() / file
     globals()[name] = query.read_text()
     return globals()[name]
 
