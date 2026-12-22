@@ -19,7 +19,6 @@ const expected = [
   "raw_string_start",
   "raw_string_end",
   "raw_string_content",
-  "_html_attribute_tail_text",
   "_start_tag_name",
   "_void_tag_name",
   "_script_start_tag_name",
@@ -32,6 +31,11 @@ const expected = [
   "_base_type_open",
   "_implicit_table_section_end",
   "_table_section_start",
+  "_section_marker",
+  "_double_quoted_text",
+  "_double_quoted_tail",
+  "_single_quoted_text",
+  "_single_quoted_tail",
 ];
 
 test("preserves complete external token order", () => {

@@ -13,12 +13,25 @@ const razorTransition = (value) => token(seq("@", value));
 const razorKeywordTransition = ($, value) =>
   seq($._razor_marker, token.immediate(value));
 
+const RESERVED_WORD_VALUE = choice(
+  ...[
+    "bool", "byte", "char", "checked", "decimal", "delegate", "double", "float",
+    "int", "long", "new", "object", "ref", "sbyte", "short", "sizeof",
+    "stackalloc", "static", "string", "throw", "typeof", "uint", "ulong",
+    "unchecked", "ushort", "void", "async", "await", "nint", "nuint",
+  ].map((word) => `"${word}"`),
+);
+const embeddedAttributeContent = ($, text, tail) =>
+  choice(
+    seq($.razor_explicit_expression, optional(text)),
+    seq($.razor_implicit_expression, optional(tail)),
+  );
+
 module.exports = grammar(CSHARP, {
   name: "razor",
 
   externals: ($, previous) => [
     ...previous,
-    $._html_attribute_tail_text,
     $._start_tag_name,
     $._void_tag_name,
     $._script_start_tag_name,
@@ -31,6 +44,11 @@ module.exports = grammar(CSHARP, {
     $._base_type_open,
     $._implicit_table_section_end,
     $._table_section_start,
+    $._section_marker,
+    $._double_quoted_text,
+    $._double_quoted_tail,
+    $._single_quoted_text,
+    $._single_quoted_tail,
   ],
 
   extras: ($) => [$.razor_comment, $.comment, /\s+/],
@@ -38,11 +56,7 @@ module.exports = grammar(CSHARP, {
   conflicts: ($, o) => [
     [$._html_attribute_value],
     [$.lvalue_expression, $.non_lvalue_expression],
-    [$.lvalue_expression, $.non_lvalue_expression, $._razor_unquoted_attribute_expression],
     [$.razor_explicit_expression, $._expression_statement_expression],
-    [$._expression_statement_expression, $._razor_unquoted_attribute_expression],
-    [$.lvalue_expression, $._razor_unquoted_attribute_expression],
-    [$._simple_name, $._razor_unquoted_attribute_expression],
 
     [
       $.preproc_if,
@@ -470,13 +484,64 @@ module.exports = grammar(CSHARP, {
       ),
 
     _razor_parenthesized_expression: ($) =>
-      prec.right(seq(token.immediate("("), $.expression, ")")),
+      prec.right(seq(token.immediate(prec(1, "(")), $.expression, ")")),
 
     razor_implicit_expression: ($) =>
       seq(
         alias($._razor_marker, "at_implicit"),
-        choice(prec.left($.expression), prec.right(alias(token.immediate("code"), $.identifier))),
+        choice($._implicit_chain, alias($._implicit_await, $.await_expression)),
       ),
+
+    _implicit_chain: ($) =>
+      choice(
+        "this",
+        "base",
+        $._simple_name,
+        $.boolean_literal,
+        $.null_literal,
+        $.typeof_expression,
+        $.sizeof_expression,
+        $.checked_expression,
+        $.parenthesized_expression,
+        alias($._parenthesized_lvalue_expression, $.parenthesized_expression),
+        alias($._code_identifier, $.identifier),
+        alias($._implicit_member, $.member_access_expression),
+        alias($._implicit_invocation, $.invocation_expression),
+        alias($._implicit_index, $.element_access_expression),
+        alias($._implicit_conditional, $.conditional_access_expression),
+        alias($._implicit_null_forgiving, $.postfix_unary_expression),
+      ),
+    _code_identifier: (_) => prec(-1, token.immediate("code")),
+    _implicit_member: ($) =>
+      prec(
+        20,
+        seq(
+          field("expression", choice($._implicit_chain, $.predefined_type)),
+          ".",
+          field("name", $._simple_name),
+        ),
+      ),
+    _implicit_invocation: ($) =>
+      prec(20, seq(field("function", $._implicit_chain), field("arguments", $.argument_list))),
+    _implicit_index: ($) =>
+      prec(
+        20,
+        seq(field("expression", $._implicit_chain), field("subscript", $.bracketed_argument_list)),
+      ),
+    _implicit_conditional: ($) =>
+      prec(
+        20,
+        seq(
+          field("condition", $._implicit_chain),
+          "?",
+          choice(
+            $.member_binding_expression,
+            alias($.bracketed_argument_list, $.element_binding_expression),
+          ),
+        ),
+      ),
+    _implicit_null_forgiving: ($) => prec(20, seq($._implicit_chain, "!")),
+    _implicit_await: ($) => seq("await", $._implicit_chain),
 
     _razor_implicit_expression: ($) =>
       seq($.razor_implicit_expression, optional($._razor_implicit_end)),
@@ -488,7 +553,7 @@ module.exports = grammar(CSHARP, {
         $.expression,
         ")",
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}",
       ),
 
@@ -502,7 +567,7 @@ module.exports = grammar(CSHARP, {
         ),
         ")",
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}",
       ),
 
@@ -510,7 +575,7 @@ module.exports = grammar(CSHARP, {
       seq(
         alias(razorKeywordTransition($, "if"), "at_if"),
         $.razor_condition,
-        seq("{", $._blended_content, "}"),
+        seq("{", optional($._blended_content), "}"),
         repeat(choice($.razor_else_if, $.razor_else)),
       ),
 
@@ -519,7 +584,7 @@ module.exports = grammar(CSHARP, {
         seq(
           alias(razorKeywordTransition($, "try"), "at_try"),
           "{",
-          $._blended_content,
+          optional($._blended_content),
           "}",
           repeat(choice($.razor_catch, $.razor_finally)),
         ),
@@ -530,7 +595,7 @@ module.exports = grammar(CSHARP, {
         token(prec(10, "catch")),
         repeat(choice($.catch_declaration, $.catch_filter_clause)),
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}",
       ),
 
@@ -538,7 +603,7 @@ module.exports = grammar(CSHARP, {
       seq(
         token(prec(10, "finally")),
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}"
       ),
 
@@ -548,7 +613,7 @@ module.exports = grammar(CSHARP, {
         "if",
         $.razor_condition,
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}"
       ),
 
@@ -556,7 +621,7 @@ module.exports = grammar(CSHARP, {
       seq(
         token(prec(10, "else")),
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}"
       ),
 
@@ -583,7 +648,7 @@ module.exports = grammar(CSHARP, {
       ),
 
     razor_switch_default: ($) =>
-      prec.right(seq("default", ":", $._blended_content, optional("break;"))),
+      prec.right(seq("default", ":", optional($._blended_content), optional("break;"))),
 
     razor_case_condition: ($) =>
       choice($.expression, seq($.pattern, optional($.when_clause))),
@@ -607,7 +672,7 @@ module.exports = grammar(CSHARP, {
       seq(
         $._razor_for_initializer,
         "{",
-        field("body", $._blended_content),
+        optional(field("body", $._blended_content)),
         "}",
       ),
 
@@ -648,7 +713,7 @@ module.exports = grammar(CSHARP, {
       seq(
         $._razor_foreach_initializer,
         "{",
-        field("body", $._blended_content),
+        optional(field("body", $._blended_content)),
         "}",
       ),
 
@@ -657,7 +722,7 @@ module.exports = grammar(CSHARP, {
         alias(razorKeywordTransition($, "while"), "at_while"),
         $.razor_condition,
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}",
       ),
 
@@ -667,7 +732,7 @@ module.exports = grammar(CSHARP, {
       seq(
         alias(razorKeywordTransition($, "do"), "at_do"),
         "{",
-        $._blended_content,
+        optional($._blended_content),
         "}",
         $._razor_while_condition,
         ";",
@@ -676,7 +741,7 @@ module.exports = grammar(CSHARP, {
     razor_section: ($) =>
       seq(
         alias(
-          razorKeywordTransition($, /section\s+/),
+          seq($._section_marker, token.immediate("section")),
           "at_section",
         ),
         $.identifier,
@@ -684,6 +749,10 @@ module.exports = grammar(CSHARP, {
         repeat(choice(
           $._node,
           $.razor_block,
+          seq(
+            choice(seq($.razor_implicit_expression, $._razor_implicit_end), $.razor_explicit_expression),
+            token.immediate(prec(2, /[.(\[?!][^@<>{}]*/)),
+          ),
           token(prec(1, /[^@<>{}\s.(\[?!][^@<>{}]*/)),
         )),
         "}",
@@ -726,20 +795,20 @@ module.exports = grammar(CSHARP, {
         ":after",
       ),
 
-    html_comment: ($) => seq("<!--", optional($._html_comment_text), "-->"),
-    _html_comment_text: (_) => token(/([^-]|-[^-]|--[^>])+/),
+    html_comment: ($) => seq("<!--", optional($._html_comment_text), alias(token(/--+>/), "-->")),
+    _html_comment_text: (_) => token(/([^-]|-[^-]|--+[^->])+/),
 
     // HTML Base Definitions
     _tag_name: (_) => /[a-zA-Z0-9_:-]+(?:\.[a-zA-Z0-9_:-]+)*/,
     doctype: (_) => token(seq(/<!DOCTYPE/i, /\s+/, /[^>]+/, ">")),
     html_entity: (_) =>
       token(/&(?:[A-Za-z][A-Za-z0-9]+|#[0-9]+|#x[0-9A-Fa-f]+);/),
-    _html_attribute_name: (_) => /[_a-z][_a-zA-Z0-9-:]*/,
-    _boolean_html_attribute: (_) => /[_a-z][_a-zA-Z0-9-:]*/,
-    _component_attribute_name: (_) => /[A-Z][a-zA-Z0-9-:]*/,
+    _html_attribute_name: (_) => /[_a-z][_a-zA-Z0-9-:.]*/,
+    _boolean_html_attribute: (_) => /[_a-z][_a-zA-Z0-9-:.]*/,
+    _component_attribute_name: (_) => /[A-Z][_a-zA-Z0-9-:]*/,
     _component_attribute_text: (_) => /[^"@]+/,
     _component_type_attribute_name: (_) =>
-      token(prec(1, /T[A-Z][a-zA-Z0-9]*/)),
+      token(prec(1, /T[A-Z][_a-zA-Z0-9]*/)),
     _component_type_attribute_value: ($) =>
       choice(
         seq('"', prec.dynamic(3, $.type), '"'),
@@ -759,51 +828,47 @@ module.exports = grammar(CSHARP, {
       seq(alias($._razor_marker, "at_implicit"), $.predefined_type),
     _html_attribute_value: ($) =>
       choice(
-        seq("'", repeat(choice(
-          $.razor_explicit_expression,
-          $._razor_implicit_expression,
-          token.immediate(/[^'<>@]+/),
-        )), "'"),
+        seq(
+          "'",
+          optional($._single_quoted_text),
+          repeat(embeddedAttributeContent($, $._single_quoted_text, $._single_quoted_tail)),
+          "'",
+        ),
         alias($._razor_unquoted_attribute_expression, $.razor_implicit_expression),
-        $.razor_explicit_expression,
+        $._unquoted_explicit_expression,
         seq(
           $._unquoted_html_attribute_value,
-          optional(alias($._razor_unquoted_attribute_expression, $.razor_implicit_expression)),
+          optional(choice(
+            alias($._razor_unquoted_attribute_expression, $.razor_implicit_expression),
+            $._unquoted_explicit_expression,
+          )),
         ),
-        token(prec(2, /"[^"@]*@[0-9]+(\.[0-9]+)+[^"@]*"/)),
         token(prec(2, /"[^"@]*[<>][^"@]*"/)),
         seq(
           '"',
-          optional(token(prec(1, /[^<>"@]+/))),
+          optional($._double_quoted_text),
           repeat(choice(
-            seq($.razor_if, optional(token.immediate(/[^"<>@]+/))),
-            seq($.razor_explicit_expression, optional(token.immediate(/[^"<>@]+/))),
-            seq($.razor_implicit_expression, optional(choice(
-              $._html_attribute_tail_text,
-              token.immediate(/\?[^.\[@"<>][^"<>@]*/),
-              token.immediate(/[^"<>@.(\[?!][^"<>@]*/),
-            ))),
+            seq($.razor_if, optional($._double_quoted_text)),
+            embeddedAttributeContent($, $._double_quoted_text, $._double_quoted_tail),
           )),
           '"',
         ),
       ),
     _unquoted_html_attribute_value: (_) => token(/[^\s"'=<>`@]+/),
+    _unquoted_explicit_expression: ($) =>
+      seq($.razor_explicit_expression, optional(token.immediate(/[^\s"'=<>`@\/]+/))),
     _razor_unquoted_attribute_expression: ($) =>
       seq(
         alias($._razor_marker, "at_implicit"),
-        prec.left(
-          choice(
-            $.invocation_expression,
-            $.member_access_expression,
-            $.element_access_expression,
-            $.conditional_access_expression,
-            alias("this", $.identifier),
-            $.identifier,
-          ),
-        ),
+        choice(alias($._this_reference, $.identifier), $._implicit_chain),
         optional(token.immediate(prec(20, /[ \t\r\n]+/))),
       ),
-    _html_text: (_) => token(prec(-1, /[^<>&@\s]([^<>&@]*[^<>&@\s])?/)),
+    _this_reference: (_) => prec(1, "this"),
+    _html_text: (_) =>
+      choice(
+        token(prec(-1, /[^<>&@\s]([^<>&@]*[^<>&@\s])?/)),
+        token(/@[0-9][^<>&@\s]*/),
+      ),
     _attribute_reference: ($) =>
       choice(
         alias("this", $.identifier),
@@ -818,6 +883,7 @@ module.exports = grammar(CSHARP, {
 
     razor_attribute_value: ($) =>
       choice(
+        token(prec(20, choice('""', "''"))),
         seq(
           "'",
           choice(
@@ -849,32 +915,28 @@ module.exports = grammar(CSHARP, {
 
     component_attribute_value: ($) =>
       choice(
-        token(prec(20, choice('""', '"$"', /"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]+"/))),
-        seq("'", token.immediate(/[^'<>@]+/), "'"),
+        token(prec(20, choice('""', '"$"', RESERVED_WORD_VALUE))),
+        seq(
+          "'",
+          optional($._single_quoted_text),
+          repeat(embeddedAttributeContent($, $._single_quoted_text, $._single_quoted_tail)),
+          "'",
+        ),
         choice(
           $.razor_explicit_expression,
           alias($._razor_unquoted_attribute_expression, $.razor_implicit_expression),
           $._attribute_reference,
           seq(optional("-"), $.integer_literal),
+          token(/-?[0-9]+[a-zA-Z%][^\s"'=<>`@\/]*/),
         ),
+        seq('"', prec.dynamic(2, $.expression), '"'),
         seq(
           '"',
           choice(
-            $.razor_explicit_expression,
-            $._razor_implicit_expression,
-            prec.dynamic(2, $.expression),
-          ),
-          '"',
-        ),
-        seq(
-          '"',
-          $._component_attribute_text,
-          repeat1(
-            choice(
-              $.razor_explicit_expression,
-              $._razor_implicit_expression,
-              $._html_attribute_tail_text,
-              token.immediate(/\?[^.\[@"<>][^"<>@]*/),
+            $._double_quoted_text,
+            seq(
+              optional($._double_quoted_text),
+              repeat1(embeddedAttributeContent($, $._double_quoted_text, $._double_quoted_tail)),
             ),
           ),
           '"',
@@ -970,7 +1032,7 @@ module.exports = grammar(CSHARP, {
         choice(
           ">",
           "&",
-          "...",
+          token(/\.\.\.(\/\/[^<>&@\r\n]*)?/),
           $.razor_block,
           $._node,
         ),
