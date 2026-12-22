@@ -306,6 +306,25 @@ module.exports = grammar(CSHARP, {
         ),
       ),
 
+    switch_section: ($) =>
+      prec.left(seq(
+        choice(
+          seq("case", choice($.expression, seq($.pattern, optional($.when_clause)))),
+          "default",
+        ),
+        ":",
+        repeat($._csharp_nodes),
+      )),
+
+    conditional_expression: ($) =>
+      prec.right(2, seq(
+        field("condition", $.expression),
+        "?",
+        field("consequence", choice($.expression, $.razor_template)),
+        ":",
+        field("alternative", choice($.expression, $.razor_template)),
+      )),
+
     switch_expression_arm: ($) =>
       seq(
         $.pattern,
@@ -566,7 +585,8 @@ module.exports = grammar(CSHARP, {
     razor_switch_default: ($) =>
       prec.right(seq("default", ":", $._blended_content, optional("break;"))),
 
-    razor_case_condition: (_) => /[^:]+/,
+    razor_case_condition: ($) =>
+      choice($.expression, seq($.pattern, optional($.when_clause))),
 
     _razor_for_initializer: ($) =>
       seq(
@@ -656,7 +676,7 @@ module.exports = grammar(CSHARP, {
     razor_section: ($) =>
       seq(
         alias(
-          razorKeywordTransition($, "section"),
+          razorKeywordTransition($, /section\s+/),
           "at_section",
         ),
         $.identifier,

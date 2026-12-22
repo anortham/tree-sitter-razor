@@ -347,6 +347,14 @@ bool tree_sitter_razor_external_scanner_scan(void *payload, TSLexer *lexer, cons
         return true;
     }
 
+    if (valid_symbols[RAZOR_IMPLICIT_END] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '?') {
+        lexer->mark_end(lexer);
+        advance(lexer);
+        if (lexer->lookahead == '.' || lexer->lookahead == '[' || lexer->lookahead == '?') return false;
+        lexer->result_symbol = RAZOR_IMPLICIT_END;
+        return true;
+    }
+
     if (valid_symbols[RAZOR_IMPLICIT_END] && !valid_symbols[RAW_TEXT] && lexer->lookahead == '.') {
         lexer->mark_end(lexer);
         advance(lexer);

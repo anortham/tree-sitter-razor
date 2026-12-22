@@ -2093,6 +2093,10 @@
           {
             "type": "expression",
             "named": true
+          },
+          {
+            "type": "razor_template",
+            "named": true
           }
         ]
       },
@@ -2112,6 +2116,10 @@
         "types": [
           {
             "type": "expression",
+            "named": true
+          },
+          {
+            "type": "razor_template",
             "named": true
           }
         ]
@@ -5962,6 +5970,29 @@
     }
   },
   {
+    "type": "razor_case_condition",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "expression",
+          "named": true
+        },
+        {
+          "type": "pattern",
+          "named": true
+        },
+        {
+          "type": "when_clause",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
     "type": "razor_catch",
     "named": true,
     "fields": {},
@@ -8494,11 +8525,119 @@
       "required": false,
       "types": [
         {
+          "type": "doctype",
+          "named": true
+        },
+        {
+          "type": "element",
+          "named": true
+        },
+        {
+          "type": "explicit_line_transition",
+          "named": true
+        },
+        {
           "type": "expression",
           "named": true
         },
         {
+          "type": "html_comment",
+          "named": true
+        },
+        {
+          "type": "html_entity",
+          "named": true
+        },
+        {
           "type": "pattern",
+          "named": true
+        },
+        {
+          "type": "preproc_define",
+          "named": true
+        },
+        {
+          "type": "preproc_endregion",
+          "named": true
+        },
+        {
+          "type": "preproc_error",
+          "named": true
+        },
+        {
+          "type": "preproc_line",
+          "named": true
+        },
+        {
+          "type": "preproc_nullable",
+          "named": true
+        },
+        {
+          "type": "preproc_pragma",
+          "named": true
+        },
+        {
+          "type": "preproc_region",
+          "named": true
+        },
+        {
+          "type": "preproc_undef",
+          "named": true
+        },
+        {
+          "type": "preproc_warning",
+          "named": true
+        },
+        {
+          "type": "razor_compound_using",
+          "named": true
+        },
+        {
+          "type": "razor_do_while",
+          "named": true
+        },
+        {
+          "type": "razor_escape",
+          "named": true
+        },
+        {
+          "type": "razor_explicit_expression",
+          "named": true
+        },
+        {
+          "type": "razor_for",
+          "named": true
+        },
+        {
+          "type": "razor_foreach",
+          "named": true
+        },
+        {
+          "type": "razor_if",
+          "named": true
+        },
+        {
+          "type": "razor_implicit_expression",
+          "named": true
+        },
+        {
+          "type": "razor_lock",
+          "named": true
+        },
+        {
+          "type": "razor_section",
+          "named": true
+        },
+        {
+          "type": "razor_switch",
+          "named": true
+        },
+        {
+          "type": "razor_try",
+          "named": true
+        },
+        {
+          "type": "razor_while",
           "named": true
         },
         {
@@ -9980,10 +10119,6 @@
   },
   {
     "type": "raw_string_start",
-    "named": true
-  },
-  {
-    "type": "razor_case_condition",
     "named": true
   },
   {

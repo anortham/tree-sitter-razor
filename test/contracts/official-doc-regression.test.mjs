@@ -232,3 +232,83 @@ test("a predefined bound type stops before the next component parameter", () => 
   assert.equal(grid.namedChild(0).text, 'TValue="@object"');
   assert.equal(grid.namedChild(1).text, 'Value="@item"');
 });
+
+test("a nested C# switch can render elements in each section", () => {
+  const tree = parse(`@if (visible) {
+    switch (level) {
+      case 2: <h2>@item.Title</h2> break;
+      default: <h3>@item.Title</h3> break;
+    }
+  }`);
+  assert.equal(tree.rootNode.hasError, false);
+  const body = findNamedNode(tree.rootNode, "switch_body");
+  assert.deepEqual(body.namedChildren.map(arm => findNamedNode(arm, "element").text),
+    ["<h2>@item.Title</h2>", "<h3>@item.Title</h3>"]);
+});
+
+test("a fragment lambda keeps Razor directives inside switch sections", () => {
+  const tree = parse(`@code {
+    RenderFragment Panel => builder => {
+      switch (state) {
+        case State.Loading: <Spinner /> break;
+        default: @if (show) { <p>@message</p> } break;
+      }
+    };
+    void Refresh() { }
+  }`);
+  assert.equal(tree.rootNode.hasError, false);
+  const body = findNamedNode(tree.rootNode, "switch_body");
+  assert.equal(findNamedNode(body.lastNamedChild, "razor_if").text, "@if (show) { <p>@message</p> }");
+  assert.equal(findNamedNode(tree.rootNode, "method_declaration").text, "void Refresh() { }");
+});
+
+test("a property pattern colon stays inside a Razor switch label", () => {
+  const tree = parse(`@switch (item) {
+    case { Value: { } value } selection:
+      <Widget Item="value" />
+      break;
+    default: <Empty /> break;
+  }`);
+  assert.equal(tree.rootNode.hasError, false);
+  assert.equal(findNamedNode(tree.rootNode, "razor_case_condition").text.trim(), "{ Value: { } value } selection");
+  assert.equal(findNamedNode(tree.rootNode, "element").text, '<Widget Item="value" />');
+});
+
+test("either arm of a conditional can be a Razor template", () => {
+  for (const [condition, field] of [
+    ["ok ? @<p>@text</p> : null", "consequence"],
+    ["text is null ? null : @<p>@text</p>", "alternative"],
+  ]) {
+    const tree = parse(`@code { RenderFragment? Message() => ${condition}; }`);
+    assert.equal(tree.rootNode.hasError, false, condition);
+    const arm = findNamedNode(tree.rootNode, "conditional_expression").childForFieldName(field);
+    assert.equal(arm.type, "razor_template");
+    assert.equal(arm.text, "@<p>@text</p>");
+  }
+});
+
+test("question punctuation ends implicit expressions and preserves conditional access", () => {
+  for (const [input, expected] of [
+    ["@Title?", "@Title"],
+    ["@Title? Yes", "@Title"],
+    ["@item?.Title", "@item?.Title"],
+    ["@items?[0]", "@items?[0]"],
+    ["@(ok ? a : b)", undefined],
+  ]) {
+    const tree = parse(`<span>Delete ${input}</span>`);
+    assert.equal(tree.rootNode.hasError, false, input);
+    assert.equal(findNamedNode(tree.rootNode, "razor_implicit_expression")?.text, expected);
+  }
+});
+
+test("section is a loop variable in expressions and a directive before a section name", () => {
+  const tree = parse(`@foreach (var section in sections) {
+    <h2>@section.Title</h2>
+  }
+  @section Scripts { <script src="test.js"></script> }`);
+  assert.equal(tree.rootNode.hasError, false);
+  const expression = findNamedNode(tree.rootNode, "razor_implicit_expression");
+  assert.equal(expression?.text, "@section.Title");
+  assert.equal(findNamedNode(expression, "member_access_expression")?.text, "section.Title");
+  assert.equal(findNamedNode(tree.rootNode, "razor_section")?.firstNamedChild.text, "Scripts");
+});

@@ -129,9 +129,15 @@ Blazor semicolon imports and consecutive switch labels
     (razor_condition
       (identifier))
     (razor_switch_case
-      (razor_case_condition))
+      (razor_case_condition
+        (member_access_expression
+          (identifier)
+          (identifier))))
     (razor_switch_case
-      (razor_case_condition)
+      (razor_case_condition
+        (member_access_expression
+          (identifier)
+          (identifier)))
       (element))))
 
 ==================
